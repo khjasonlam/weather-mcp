@@ -1,9 +1,9 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod";
 
 import { OPENWEATHER_API_KEY } from "./config.js";
 import { getCurrentWeather, getForecast } from "./api/openweather.js";
+import { OpenWeatherLocationParamsSchema } from "./types.js";
 import { formatOpenWeatherCurrent, formatOpenWeatherForecast } from "./utils/formatters.js";
 
 // Create server instance
@@ -18,29 +18,11 @@ server.registerTool(
   {
     title: "Get Weather Forecast",
     description: "Get weather forecast for a location (supports coordinates or city name)",
-    inputSchema: {
-      latitude: z
-        .number()
-        .min(-90)
-        .max(90)
-        .optional()
-        .describe("Latitude of the location (optional if city is provided)"),
-      longitude: z
-        .number()
-        .min(-180)
-        .max(180)
-        .optional()
-        .describe("Longitude of the location (optional if city is provided)"),
-      city: z
-        .string()
-        .optional()
-        .describe("City name (e.g., 'Hong Kong', 'New York'). Optional if coordinates are provided."),
-    },
+    inputSchema: OpenWeatherLocationParamsSchema,
   },
-  async ({ latitude, longitude, city }) => {
-    // Use OpenWeatherMap for international support
+  async (params) => {
     if (OPENWEATHER_API_KEY) {
-      const locationName = city || (latitude !== undefined && longitude !== undefined ? `${latitude}, ${longitude}` : null);
+      const locationName = params.city || (params.coord ? `${params.coord.lat}, ${params.coord.lon}` : null);
 
       if (!locationName) {
         return {
@@ -54,8 +36,8 @@ server.registerTool(
       }
 
       // Get current weather and forecast
-      const currentResult = await getCurrentWeather(city, latitude, longitude);
-      const forecastResult = await getForecast(city, latitude, longitude);
+      const currentResult = await getCurrentWeather(params);
+      const forecastResult = await getForecast(params);
 
       if (currentResult.error || !currentResult.data) {
         const errorMsg = currentResult.error || "Unknown error";

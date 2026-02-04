@@ -1,10 +1,16 @@
 import { OPENWEATHER_API_BASE, OPENWEATHER_API_KEY } from "../config.js";
-import type { OpenWeatherCurrent, OpenWeatherForecast } from "../types.js";
+import type {
+  OpenWeatherCurrent,
+  OpenWeatherForecast,
+  OpenWeatherLocationParams,
+} from "../types.js";
+
+export type OpenWeatherApiResult<T> = { data: T | null; error: string | null };
 
 /**
  * Make a request to the OpenWeatherMap API
  */
-async function makeOpenWeatherRequest<T>(url: string): Promise<{ data: T | null; error: string | null }> {
+async function makeOpenWeatherRequest<T>(url: string): Promise<OpenWeatherApiResult<T>> {
   try {
     const response = await fetch(url);
     if (!response.ok) {
@@ -29,11 +35,12 @@ async function makeOpenWeatherRequest<T>(url: string): Promise<{ data: T | null;
 /**
  * Build query string for OpenWeatherMap API
  */
-function buildQuery(city?: string, latitude?: number, longitude?: number): string | null {
+function buildQuery(params: OpenWeatherLocationParams): string | null {
+  const { city, coord } = params;
   if (city) {
     return `q=${encodeURIComponent(city)}`;
-  } else if (latitude !== undefined && longitude !== undefined) {
-    return `lat=${latitude}&lon=${longitude}`;
+  } else if (coord) {
+    return `lat=${coord.lat}&lon=${coord.lon}`;
   }
   return null;
 }
@@ -42,15 +49,13 @@ function buildQuery(city?: string, latitude?: number, longitude?: number): strin
  * Get current weather from OpenWeatherMap
  */
 export async function getCurrentWeather(
-  city?: string,
-  latitude?: number,
-  longitude?: number
-): Promise<{ data: OpenWeatherCurrent | null; error: string | null }> {
+  params: OpenWeatherLocationParams
+): Promise<OpenWeatherApiResult<OpenWeatherCurrent>> {
   if (!OPENWEATHER_API_KEY) {
     return { data: null, error: "API key not configured" };
   }
 
-  const query = buildQuery(city, latitude, longitude);
+  const query = buildQuery(params);
   if (!query) {
     return { data: null, error: "Invalid query parameters" };
   }
@@ -63,15 +68,13 @@ export async function getCurrentWeather(
  * Get forecast from OpenWeatherMap
  */
 export async function getForecast(
-  city?: string,
-  latitude?: number,
-  longitude?: number
-): Promise<{ data: OpenWeatherForecast | null; error: string | null }> {
+  params: OpenWeatherLocationParams
+): Promise<OpenWeatherApiResult<OpenWeatherForecast>> {
   if (!OPENWEATHER_API_KEY) {
     return { data: null, error: "API key not configured" };
   }
 
-  const query = buildQuery(city, latitude, longitude);
+  const query = buildQuery(params);
   if (!query) {
     return { data: null, error: "Invalid query parameters" };
   }

@@ -1,8 +1,19 @@
-// OpenWeatherMap API Types
-export interface OpenWeatherCoord {
-  lat: number;
-  lon: number;
-}
+import { z } from "zod";
+
+export const OpenWeatherCoordSchema = z.object({
+  lat: z.number().min(-90).max(90).describe("Latitude of the location"),
+  lon: z.number().min(-180).max(180).describe("Longitude of the location"),
+});
+export type OpenWeatherCoord = z.infer<typeof OpenWeatherCoordSchema>;
+
+export const OpenWeatherLocationParamsSchema = z.object({
+  city: z
+    .string()
+    .optional()
+    .describe("City name (e.g., 'Hong Kong', 'New York'). Optional if coordinates are provided."),
+  coord: OpenWeatherCoordSchema.optional().describe("Coordinates (optional if city is provided)."),
+});
+export type OpenWeatherLocationParams = z.infer<typeof OpenWeatherLocationParamsSchema>;
 
 export interface OpenWeatherMain {
   temp: number;
