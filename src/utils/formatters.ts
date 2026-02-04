@@ -1,18 +1,10 @@
-import type { OpenWeatherForecastItem } from "../types.js";
+import type { OpenWeatherCurrent, OpenWeatherForecastItem } from "../types.js";
 import { getWindDirection } from "./wind.js";
 
 /**
  * Format OpenWeatherMap current weather for display
  */
-export function formatOpenWeatherCurrent(
-  currentData: {
-    name?: string;
-    sys?: { country?: string };
-    weather?: Array<{ description: string }>;
-    main?: { temp: number; feels_like: number; humidity: number; pressure: number };
-    wind?: { speed: number; deg: number };
-  }
-): string {
+export function formatOpenWeatherCurrent(currentData: OpenWeatherCurrent): string {
   const cityName = currentData.name || "Unknown";
   const country = currentData.sys?.country || "";
   const currentWeather = currentData.weather?.[0];
